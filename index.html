@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Memória - Fonoaudiologia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #eef2f3;
+            --card-back: #2d3436;
+            --text-color: #2d3436;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #eef2f3 0%, #8e9eab 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: #555;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+            perspective: 1000px;
+        }
+
+        .card {
+            background-color: transparent;
+            height: 140px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 12px;
+        }
+
+        .card.flip .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.6);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Frente (Texto) - Inicialmente escondida no rotate */
+        .card-front {
+            transform: rotateY(180deg);
+            color: #fff;
+            font-size: 0.85rem;
+            line-height: 1.3;
+            font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            overflow-y: auto;
+        }
+        
+        /* Estilização da barra de rolagem para textos longos */
+        .card-front::-webkit-scrollbar {
+            width: 4px;
+        }
+        .card-front::-webkit-scrollbar-thumb {
+            background-color: rgba(255,255,255,0.4);
+            border-radius: 4px;
+        }
+
+        .card[data-type="age"] .card-front {
+            font-size: 1.2rem; /* Idades maiores */
+            font-weight: 700;
+        }
+
+        /* Verso (Capa) */
+        .card-back {
+            background-color: var(--card-back);
+            background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%233d474a' fill-opacity='0.4' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E");
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .card-back::after {
+            content: '❓';
+            font-size: 2rem;
+            opacity: 0.5;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            max-width: 90%;
+            width: 400px;
+            animation: slideUp 0.4s ease;
+        }
+
+        .modal h2 {
+            color: #27ae60;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .modal p {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+
+        .btn-restart {
+            padding: 12px 30px;
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 800px) {
+            .game-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .card {
+                height: 120px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .card-front {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Marcos do Desenvolvimento</h1>
+        <ul>    
+            <h3>Aline Araújo</h3>
+            <h3>Fernanda Góis </h3>
+            <h3>Julia Folego</h3>
+        </ul>
+
+        <p class="subtitle">Encontre o par correspondente entre Idade e Habilidade</p>
+    </header>
+
+    <div class="game-container" id="gameBoard"></div>
+
+    <div id="congratsModal" class="modal">
+        <div class="modal-content">
+            <h2>Parabéns! 🎉</h2>
+            <p>Você domina os marcos do desenvolvimento infantil! ❤️</p>
+            <button class="btn-restart" onclick="location.reload()">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        // Dados: ID deve ser único por par
+        const dataConfig = [
+            { id: 1, age: '0–3 meses', milestone: 'Reage a sons intensos, acalma-se com a voz materna, emite sons vocálicos.' },
+            { id: 2, age: '4–6 meses', milestone: 'Início do balbucio, localiza sons lateralmente, responde ao próprio nome.' },
+            { id: 3, age: '7–12 meses', milestone: 'Balbucio reduplicado, compreende ordens com apoio gestual, uso de gestos.' },
+            { id: 4, age: '12 Meses', milestone: 'Primeiras palavras com significado, aponta para solicitar, imitação de sons.' },
+            { id: 5, age: '2 anos', milestone: 'Frases de 2 palavras, vocabulário ~50 palavras, ordens sem apoio gestual.' },
+            { id: 6, age: '3 anos', milestone: 'Frases completas, narrativas simples, fala compreensível para familiares.' },
+            { id: 7, age: '4 anos', milestone: 'Relatos de experiências, uso de plural/passado/pronomes, fala inteligível para estranhos.' },
+            { id: 8, age: '5 anos', milestone: 'Estrutura frasal complexa, sistema fonológico quase completo, manutenção de diálogo.' }
+        ];
+
+        // Configuração de Cores por Categoria
+        const typeColors = {
+            'age': '#3498db',      // Azul para Idades
+            'milestone': '#9b59b6' // Roxo para Marcos
+        };
+
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+        let matchedPairs = 0;
+        const totalPairs = dataConfig.length;
+
+        // Elementos do DOM
+        const gameBoard = document.getElementById('gameBoard');
+        const modal = document.getElementById('congratsModal');
+
+        // Função de embaralhar array
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createCardElement(item) {
+            // Cria container do card
+            const card = document.createElement('div');
+            card.classList.add('card');
+            card.dataset.id = item.idConfig; // ID do par
+            card.dataset.type = item.type;   // 'age' ou 'milestone'
+
+            // Cria o "inner" para o efeito 3D
+            const cardInner = document.createElement('div');
+            cardInner.classList.add('card-inner');
+
+            // Frente (conteúdo + cor)
+            const frontFace = document.createElement('div');
+            frontFace.classList.add('card-face', 'card-front');
+            frontFace.innerText = item.text;
+            frontFace.style.backgroundColor = typeColors[item.type]; // Cor Fixa por Categoria
+
+            // Verso (capa padrão)
+            const backFace = document.createElement('div');
+            backFace.classList.add('card-face', 'card-back');
+
+            cardInner.appendChild(frontFace);
+            cardInner.appendChild(backFace);
+            card.appendChild(cardInner);
+
+            card.addEventListener('click', flipCard);
+            return card;
+        }
+
+        function initGame() {
+            gameBoard.innerHTML = '';
+            let allCards = [];
+
+            // Prepara lista única de cartas
+            dataConfig.forEach(item => {
+                allCards.push({ idConfig: item.id, text: item.age, type: 'age' });
+                allCards.push({ idConfig: item.id, text: item.milestone, type: 'milestone' });
+            });
+
+            // Embaralha tudo junto
+            allCards = shuffle(allCards);
+
+            // Renderiza no tabuleiro único
+            allCards.forEach(item => {
+                gameBoard.appendChild(createCardElement(item));
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            // Impede clicar na mesma carta duas vezes
+            if (this === firstCard) return;
+
+            // Adiciona classe para virar
+            this.classList.add('flip');
+
+            if (!firstCard) {
+                // Primeiro clique
+                firstCard = this;
+                return;
+            }
+
+            // Segundo clique
+            secondCard = this;
+            checkForMatch();
+        }
+
+        function checkForMatch() {
+            // Compara os IDs dos pares
+            let isMatch = firstCard.dataset.id === secondCard.dataset.id;
+
+            if (isMatch) {
+                disableCards();
+            } else {
+                unflipCards();
+            }
+        }
+
+        function disableCards() {
+            // Marca como match visualmente (efeito de brilho)
+            setTimeout(() => {
+                firstCard.classList.add('matched');
+                secondCard.classList.add('matched');
+                resetBoard();
+            }, 500);
+
+            // Remove listeners para não clicar mais
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+
+            matchedPairs++;
+            if (matchedPairs === totalPairs) {
+                setTimeout(() => {
+                    modal.style.display = 'flex';
+                }, 1000);
+            }
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+
+            setTimeout(() => {
+                firstCard.classList.remove('flip');
+                secondCard.classList.remove('flip');
+                resetBoard();
+            }, 1500);
+        }
+
+        function resetBoard() {
+            [lockBoard, firstCard, secondCard] = [false, null, null];
+        }
+
+        // Inicia
+        initGame();
+
+    </script>
+</body>
+</html>
